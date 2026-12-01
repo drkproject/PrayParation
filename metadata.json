@@ -1,0 +1,6 @@
+{
+  "name": "PrayParation",
+  "description": "Aplikasi pengingat waktu sholat dengan jadwal harian dan mingguan, fase bulan hijriah, pilihan metode perhitungan, tema pastel dan gelap, serta alarm adzan atau beep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">PrayParation</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_jadwal">Jadwal</string>
+    <string name="nav_setting">Setting</string>
+    <string name="notification_channel_name">Pengingat Waktu Sholat</string>
+    <string name="notification_channel_desc">Notifikasi adzan dan pengingat waktu sholat PrayParation</string>
+</resources>
