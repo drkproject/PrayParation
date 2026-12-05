@@ -15,6 +15,7 @@ import com.example.R
 import com.example.data.UserPreferencesRepository
 import com.example.model.AlarmSoundType
 import com.example.model.PrayerType
+import com.example.widget.PrayerScheduleWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -97,6 +98,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 val repo = UserPreferencesRepository(context.applicationContext)
                 val prefs = repo.preferencesFlow.first()
                 PrayerAlarmScheduler.scheduleAll(context.applicationContext, prefs)
+                PrayerScheduleWidgetProvider.updateAllWidgetsBlocking(context.applicationContext)
             } finally {
                 pendingResult.finish()
             }
@@ -119,6 +121,7 @@ class BootReceiver : BroadcastReceiver() {
                 val repo = UserPreferencesRepository(context.applicationContext)
                 val prefs = repo.preferencesFlow.first()
                 PrayerAlarmScheduler.scheduleAll(context.applicationContext, prefs)
+                PrayerScheduleWidgetProvider.updateAllWidgetsBlocking(context.applicationContext)
             } finally {
                 pendingResult.finish()
             }

@@ -50,7 +50,9 @@ class ExampleUnitTest {
     fun app_version_is_1_5_with_changelog() {
         assertTrue(IndonesianStrings.appVersionText.contains("1.5"))
         assertTrue(EnglishStrings.appVersionText.contains("1.5"))
-        assertTrue(IndonesianStrings.changelogItems.size >= 2)
-        assertTrue(EnglishStrings.changelogItems.size >= 2)
+        assertTrue(IndonesianStrings.changelogItems.size >= 3)
+        assertTrue(EnglishStrings.changelogItems.size >= 3)
+        assertTrue(IndonesianStrings.viewChangelogBtn.isNotBlank())
+        assertTrue(IndonesianStrings.addWidgetBtn.isNotBlank())
     }
 }

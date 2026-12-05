@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -92,6 +95,7 @@ import com.example.ui.theme.PastelBackground
 import com.example.ui.theme.PastelPrimary
 import com.example.ui.theme.PastelSecondary
 import com.example.viewmodel.PrayParationUiState
+import com.example.widget.PrayerScheduleWidgetProvider
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,6 +120,8 @@ fun SettingScreen(
     val prefs = uiState.preferences
 
     var showManualLocationDialog by remember { mutableStateOf(false) }
+    var showChangelogDialog by remember { mutableStateOf(false) }
+    var widgetPinMessage by remember { mutableStateOf<String?>(null) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -600,12 +606,69 @@ fun SettingScreen(
                 }
             }
 
-            // 6. Small App Info Section ("Developed by drkproject" + GPL License)
+            // 6. Home Screen Widget Section
+            item {
+                SettingSectionCard(
+                    title = strings.widgetSectionTitle,
+                    icon = Icons.Rounded.Widgets,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = strings.widgetSectionDesc,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        Button(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    val appWidgetManager = AppWidgetManager.getInstance(context)
+                                    val provider = ComponentName(context, PrayerScheduleWidgetProvider::class.java)
+                                    if (appWidgetManager.isRequestPinAppWidgetSupported) {
+                                        appWidgetManager.requestPinAppWidget(provider, null, null)
+                                        widgetPinMessage = strings.widgetPinRequestedMsg
+                                    } else {
+                                        widgetPinMessage = strings.widgetUnsupportedPinMsg
+                                    }
+                                } else {
+                                    widgetPinMessage = strings.widgetUnsupportedPinMsg
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("add_home_widget_button"),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Widgets,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(strings.addWidgetBtn)
+                        }
+
+                        if (!widgetPinMessage.isNullOrBlank()) {
+                            Text(
+                                text = widgetPinMessage!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.testTag("widget_pin_status_message"),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 7. Small App Info Section ("Developed by drkproject" + GPL License + Info Popup Changelog)
             item {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, prayColors.subtleDivider.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { showChangelogDialog = true }
                         .testTag("app_info_section"),
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
@@ -639,34 +702,27 @@ fun SettingScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.testTag("app_version_text"),
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = prayColors.sandCard.copy(alpha = 0.65f),
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedButton(
+                            onClick = { showChangelogDialog = true },
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("app_changelog_box"),
+                                .minimumInteractiveComponentSize()
+                                .testTag("open_changelog_button"),
                         ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            ) {
-                                Text(
-                                    text = strings.changelogTitle,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                strings.changelogItems.forEach { item ->
-                                    Text(
-                                        text = item,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = strings.viewChangelogBtn,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = strings.developedByText,
                             style = MaterialTheme.typography.labelSmall,
@@ -688,6 +744,71 @@ fun SettingScreen(
 
             item { Spacer(modifier = Modifier.height(12.dp)) }
         }
+    }
+
+    if (showChangelogDialog) {
+        AlertDialog(
+            onDismissRequest = { showChangelogDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            title = {
+                Text(
+                    text = strings.changelogTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("changelog_dialog"),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = prayColors.sageCard,
+                    ) {
+                        Text(
+                            text = strings.appVersionText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                    strings.changelogItems.forEach { entry ->
+                        Text(
+                            text = entry,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    HorizontalDivider(
+                        color = prayColors.subtleDivider.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = "${strings.developedByText} • ${strings.licenseText}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showChangelogDialog = false },
+                    modifier = Modifier.testTag("close_changelog_button"),
+                ) {
+                    Text(strings.closeBtn)
+                }
+            },
+        )
     }
 
     if (showManualLocationDialog) {

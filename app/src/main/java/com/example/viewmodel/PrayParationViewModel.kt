@@ -22,6 +22,7 @@ import com.example.model.DailyPrayerSchedule
 import com.example.model.LocationConfig
 import com.example.model.PrayerType
 import com.example.ui.stringsFor
+import com.example.widget.PrayerScheduleWidgetProvider
 import java.util.Calendar
 import java.util.TimeZone
 import kotlinx.coroutines.delay
@@ -71,6 +72,7 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             repo.preferencesFlow.collect { prefs ->
                 PrayerAlarmScheduler.scheduleAll(getApplication(), prefs)
+                PrayerScheduleWidgetProvider.updateAllWidgets(getApplication())
             }
         }
     }

@@ -5,4 +5,6 @@
     <string name="nav_setting">Setting</string>
     <string name="notification_channel_name">Pengingat Waktu Sholat</string>
     <string name="notification_channel_desc">Notifikasi adzan dan pengingat waktu sholat PrayParation</string>
+    <string name="widget_label">PrayParation • Jadwal Sholat</string>
+    <string name="widget_description">Menampilkan jam saat ini, tanggal Hijriah, waktu sholat berikutnya, dan jadwal sholat lengkap hari ini.</string>
 </resources>
