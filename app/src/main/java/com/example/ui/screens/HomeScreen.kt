@@ -447,7 +447,15 @@ fun HomeScreen(
                                     ) {
                                         val isEnabled = alarmSetting?.enabled == true
                                         val soundLabel = if (isEnabled) {
-                                            if (alarmSetting?.soundType == AlarmSoundType.ADZAN) "Adzan" else "Beep"
+                                            val rawSound = alarmSetting?.soundType ?: AlarmSoundType.ADZAN_1
+                                            val effectiveSound = if (
+                                                prayerType == PrayerType.SUBUH && rawSound != AlarmSoundType.BEEP
+                                            ) {
+                                                AlarmSoundType.ADZAN_SUBUH
+                                            } else {
+                                                rawSound
+                                            }
+                                            strings.soundDisplayName(effectiveSound)
                                         } else {
                                             strings.alarmOffShort
                                         }

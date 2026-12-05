@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.alarm.PrayerAlarmScheduler
 import com.example.alarm.PrayerAudioPlayer
+import com.example.alarm.PreviewAudioOption
 import com.example.data.UserPreferences
 import com.example.data.UserPreferencesRepository
 import com.example.domain.PrayerTimeCalculator
@@ -48,7 +49,7 @@ data class PrayParationUiState(
     val qiblaInfo: QiblaInfo = QiblaCalculator.calculate(-6.2088, 106.8456),
     val isDetectingLocation: Boolean = false,
     val locationStatusMessage: String? = null,
-    val currentlyPreviewingSound: AlarmSoundType? = null,
+    val activePreviewOption: PreviewAudioOption? = null,
 )
 
 class PrayParationViewModel(application: Application) : AndroidViewModel(application) {
@@ -58,7 +59,6 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
 
     private val isDetectingLocation = MutableStateFlow(false)
     private val locationStatusMessage = MutableStateFlow<String?>(null)
-    private val previewingSound = MutableStateFlow<AlarmSoundType?>(null)
 
     private val tickerFlow = flow {
         while (true) {
@@ -80,8 +80,8 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
         tickerFlow,
         isDetectingLocation,
         locationStatusMessage,
-        previewingSound,
-    ) { prefs, nowMillis, detecting, statusMsg, previewSound ->
+        PrayerAudioPlayer.activeOption,
+    ) { prefs, nowMillis, detecting, statusMsg, activePreview ->
         val tz = TimeZone.getTimeZone(prefs.location.timezoneId)
         val cal = Calendar.getInstance(tz).apply { timeInMillis = nowMillis }
 
@@ -120,7 +120,7 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
             qiblaInfo = qibla,
             isDetectingLocation = detecting,
             locationStatusMessage = statusMsg,
-            currentlyPreviewingSound = previewSound,
+            activePreviewOption = activePreview,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -205,15 +205,11 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch { repo.setPrayerAlarmSound(type, soundType) }
     }
 
-    fun toggleSoundPreview(soundType: AlarmSoundType) {
-        if (previewingSound.value == soundType) {
-            PrayerAudioPlayer.stop()
-            previewingSound.value = null
+    fun toggleSoundPreview(option: PreviewAudioOption) {
+        if (PrayerAudioPlayer.activeOption.value == option) {
+            PrayerAudioPlayer.stop(getApplication())
         } else {
-            previewingSound.value = soundType
-            PrayerAudioPlayer.playPreview(getApplication(), soundType) {
-                previewingSound.value = null
-            }
+            PrayerAudioPlayer.playPreview(getApplication(), option)
         }
     }
 
@@ -304,6 +300,10 @@ class PrayParationViewModel(application: Application) : AndroidViewModel(applica
 
     fun setLocationStatusMessage(msg: String?) {
         locationStatusMessage.value = msg
+    }
+
+    fun setQiblaManualOffset(offsetDegrees: Float) {
+        viewModelScope.launch { repo.setQiblaManualOffset(offsetDegrees) }
     }
 
     override fun onCleared() {

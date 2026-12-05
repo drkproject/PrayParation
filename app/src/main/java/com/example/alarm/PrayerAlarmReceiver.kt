@@ -14,6 +14,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.UserPreferencesRepository
 import com.example.model.AlarmSoundType
+import com.example.model.PrayerType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -24,14 +25,17 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val prayerName = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME) ?: "Sholat"
         val prayerArabic = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_ARABIC) ?: ""
         val prayerTime = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_TIME) ?: ""
+        val prayerTypeName = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_TYPE)
         val soundType = AlarmSoundType.fromId(intent.getStringExtra(PrayerAlarmScheduler.EXTRA_SOUND_TYPE))
+        val isSubuh = prayerTypeName == PrayerType.SUBUH.name
 
         PrayerAlarmScheduler.ensureNotificationChannels(context)
 
-        val channelId = if (soundType == AlarmSoundType.ADZAN) {
-            PrayerAlarmScheduler.CHANNEL_ADZAN
-        } else {
-            PrayerAlarmScheduler.CHANNEL_BEEP
+        val channelId = when {
+            soundType == AlarmSoundType.BEEP -> PrayerAlarmScheduler.CHANNEL_BEEP
+            isSubuh || soundType == AlarmSoundType.ADZAN_SUBUH -> PrayerAlarmScheduler.CHANNEL_ADZAN_SUBUH
+            soundType == AlarmSoundType.ADZAN_2 -> PrayerAlarmScheduler.CHANNEL_ADZAN_2
+            else -> PrayerAlarmScheduler.CHANNEL_ADZAN_1
         }
 
         val tapIntent = Intent(context, MainActivity::class.java).apply {
@@ -41,6 +45,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             context,
             0,
             tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val stopIntent = Intent(context, StopPrayerAudioReceiver::class.java)
+        val stopPending = PendingIntent.getBroadcast(
+            context,
+            9001,
+            stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -65,6 +77,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(tapPending)
+                .setDeleteIntent(stopPending)
+                .addAction(0, "Hentikan Suara", stopPending)
                 .build()
 
             NotificationManagerCompat.from(context).notify(
@@ -72,6 +86,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 notification,
             )
         }
+
+        // Also start MediaPlayer playback so full Adzan audio is clearly audible on media stream
+        PrayerAudioPlayer.playAlarm(context, soundType, isSubuh = isSubuh)
 
         // Reschedule upcoming alarms
         val pendingResult = goAsync()
@@ -84,6 +101,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+}
+
+class StopPrayerAudioReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        PrayerAudioPlayer.stop(context)
     }
 }
 

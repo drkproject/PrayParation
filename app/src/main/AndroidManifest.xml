@@ -36,6 +36,11 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.StopPrayerAudioReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".alarm.BootReceiver"
             android:enabled="true"
             android:exported="false">

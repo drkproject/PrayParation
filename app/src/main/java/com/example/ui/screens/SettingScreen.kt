@@ -72,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.alarm.PreviewAudioOption
 import com.example.domain.PresetCities
 import com.example.model.AlarmSoundType
 import com.example.model.AppLanguage
@@ -101,7 +102,7 @@ fun SettingScreen(
     onMethodChanged: (CalculationMethod) -> Unit,
     onAlarmEnabledChanged: (PrayerType, Boolean) -> Unit,
     onAlarmSoundChanged: (PrayerType, AlarmSoundType) -> Unit,
-    onPreviewSound: (AlarmSoundType) -> Unit,
+    onPreviewSound: (PreviewAudioOption) -> Unit,
     onDetectGps: () -> Unit,
     onGpsDeniedMessage: (String) -> Unit,
     onSelectPresetCity: (CityPreset) -> Unit,
@@ -453,9 +454,8 @@ fun SettingScreen(
                     icon = Icons.Rounded.NotificationsActive,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 8.dp),
@@ -465,29 +465,41 @@ fun SettingScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            AlarmSoundType.entries.forEach { sound ->
-                                val playing = uiState.currentlyPreviewingSound == sound
-                                FilterChip(
-                                    selected = playing,
-                                    onClick = { onPreviewSound(sound) },
-                                    label = {
-                                        Text(
-                                            if (playing) {
-                                                strings.stopSoundFormat(sound.displayName)
-                                            } else {
-                                                strings.testSoundFormat(sound.displayName)
-                                            }
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = if (playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    },
-                                    modifier = Modifier.testTag("preview_sound_${sound.id}"),
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                val previewItems = listOf(
+                                    PreviewAudioOption.ADZAN_SUBUH to strings.soundDisplayName(AlarmSoundType.ADZAN_SUBUH),
+                                    PreviewAudioOption.ADZAN_1 to strings.soundDisplayName(AlarmSoundType.ADZAN_1),
+                                    PreviewAudioOption.ADZAN_2 to strings.soundDisplayName(AlarmSoundType.ADZAN_2),
+                                    PreviewAudioOption.BEEP to strings.soundDisplayName(AlarmSoundType.BEEP),
                                 )
+                                previewItems.forEach { (option, label) ->
+                                    val playing = uiState.activePreviewOption == option
+                                    FilterChip(
+                                        selected = playing,
+                                        onClick = { onPreviewSound(option) },
+                                        label = {
+                                            Text(
+                                                if (playing) {
+                                                    strings.stopSoundFormat(label)
+                                                } else {
+                                                    strings.testSoundFormat(label)
+                                                }
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = if (playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("preview_sound_${option.name.lowercase()}"),
+                                    )
+                                }
                             }
                         }
 
@@ -503,6 +515,13 @@ fun SettingScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
+                                    val activeSoundLabel = strings.soundDisplayName(
+                                        if (prayerType == PrayerType.SUBUH && setting.soundType != AlarmSoundType.BEEP) {
+                                            AlarmSoundType.ADZAN_SUBUH
+                                        } else {
+                                            setting.soundType
+                                        }
+                                    )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = prayerType.displayName,
@@ -512,7 +531,7 @@ fun SettingScreen(
                                         )
                                         Text(
                                             text = if (setting.enabled) {
-                                                strings.alarmActiveFormat(setting.soundType.displayName)
+                                                strings.alarmActiveFormat(activeSoundLabel)
                                             } else {
                                                 strings.alarmMutedLabel
                                             },
@@ -530,16 +549,23 @@ fun SettingScreen(
 
                                 if (setting.enabled) {
                                     Spacer(modifier = Modifier.height(6.dp))
+                                    val availableSounds = AlarmSoundType.optionsFor(prayerType)
+                                    val effectiveSelected = if (prayerType == PrayerType.SUBUH && setting.soundType != AlarmSoundType.BEEP) {
+                                        AlarmSoundType.ADZAN_SUBUH
+                                    } else {
+                                        setting.soundType
+                                    }
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        AlarmSoundType.entries.forEach { sound ->
-                                            val isSelected = setting.soundType == sound
+                                        availableSounds.forEach { sound ->
+                                            val isSelected = effectiveSelected == sound
+                                            val soundLabel = strings.soundDisplayName(sound)
                                             FilterChip(
                                                 selected = isSelected,
                                                 onClick = { onAlarmSoundChanged(prayerType, sound) },
-                                                label = { Text(strings.soundOptionFormat(sound.displayName)) },
+                                                label = { Text(strings.soundOptionFormat(soundLabel)) },
                                                 leadingIcon = if (isSelected) {
                                                     {
                                                         Icon(
@@ -554,6 +580,14 @@ fun SettingScreen(
                                                 ),
                                             )
                                         }
+                                    }
+                                    if (prayerType == PrayerType.SUBUH) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = strings.subuhDedicatedAdzanNote,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
                                     }
                                 }
                             }
@@ -599,11 +633,40 @@ fun SettingScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = strings.appVersionText,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("app_version_text"),
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = prayColors.sandCard.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("app_changelog_box"),
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = strings.changelogTitle,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                strings.changelogItems.forEach { item ->
+                                    Text(
+                                        text = item,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = strings.developedByText,
                             style = MaterialTheme.typography.labelSmall,

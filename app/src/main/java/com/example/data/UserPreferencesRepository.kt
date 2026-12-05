@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AlarmSoundType
@@ -25,13 +26,14 @@ data class UserPreferences(
     val language: AppLanguage = AppLanguage.INDONESIAN,
     val calculationMethod: CalculationMethod = CalculationMethod.KEMENAG_RI,
     val location: LocationConfig = LocationConfig(),
+    val qiblaManualOffsetDegrees: Float = 0f,
     val prayerAlarms: Map<PrayerType, PrayerAlarmSetting> = PrayerType.entries.associateWith {
         PrayerAlarmSetting(
             enabled = it != PrayerType.IMSAK && it != PrayerType.DHUHA,
-            soundType = if (it == PrayerType.IMSAK || it == PrayerType.DHUHA) {
-                AlarmSoundType.BEEP
-            } else {
-                AlarmSoundType.ADZAN
+            soundType = when (it) {
+                PrayerType.IMSAK, PrayerType.DHUHA -> AlarmSoundType.BEEP
+                PrayerType.SUBUH -> AlarmSoundType.ADZAN_SUBUH
+                else -> AlarmSoundType.ADZAN_1
             },
         )
     },
@@ -48,6 +50,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCATION_LNG = doublePreferencesKey("location_lng")
         val LOCATION_TZ = stringPreferencesKey("location_tz")
         val LOCATION_AUTO_GPS = booleanPreferencesKey("location_auto_gps")
+        val QIBLA_MANUAL_OFFSET = floatPreferencesKey("qibla_manual_offset_deg")
 
         fun alarmEnabled(type: PrayerType) = booleanPreferencesKey("alarm_enabled_${type.name}")
         fun alarmSound(type: PrayerType) = stringPreferencesKey("alarm_sound_${type.name}")
@@ -57,11 +60,20 @@ class UserPreferencesRepository(private val context: Context) {
         val defaultAlarms = UserPreferences().prayerAlarms
         val alarms = PrayerType.entries.associateWith { type ->
             val fallback = defaultAlarms[type] ?: PrayerAlarmSetting()
+            val rawSoundId = prefs[Keys.alarmSound(type)]
+            val resolvedSound = if (rawSoundId != null) {
+                val parsed = AlarmSoundType.fromId(rawSoundId)
+                when {
+                    type == PrayerType.SUBUH && parsed != AlarmSoundType.BEEP -> AlarmSoundType.ADZAN_SUBUH
+                    type != PrayerType.SUBUH && parsed == AlarmSoundType.ADZAN_SUBUH -> AlarmSoundType.ADZAN_1
+                    else -> parsed
+                }
+            } else {
+                fallback.soundType
+            }
             PrayerAlarmSetting(
                 enabled = prefs[Keys.alarmEnabled(type)] ?: fallback.enabled,
-                soundType = AlarmSoundType.fromId(prefs[Keys.alarmSound(type)])
-                    .takeIf { prefs[Keys.alarmSound(type)] != null }
-                    ?: fallback.soundType,
+                soundType = resolvedSound,
             )
         }
 
@@ -76,6 +88,7 @@ class UserPreferencesRepository(private val context: Context) {
                 timezoneId = prefs[Keys.LOCATION_TZ] ?: "Asia/Jakarta",
                 isAutoGps = prefs[Keys.LOCATION_AUTO_GPS] ?: false,
             ),
+            qiblaManualOffsetDegrees = prefs[Keys.QIBLA_MANUAL_OFFSET] ?: 0f,
             prayerAlarms = alarms,
         )
     }
@@ -105,6 +118,12 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.LOCATION_LNG] = location.longitude
             prefs[Keys.LOCATION_TZ] = location.timezoneId
             prefs[Keys.LOCATION_AUTO_GPS] = location.isAutoGps
+        }
+    }
+
+    suspend fun setQiblaManualOffset(offsetDegrees: Float) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.QIBLA_MANUAL_OFFSET] = offsetDegrees.coerceIn(-180f, 180f)
         }
     }
 

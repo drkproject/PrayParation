@@ -93,17 +93,31 @@ enum class AppLanguage(val id: String, val displayName: String) {
 
 enum class AlarmSoundType(val id: String, val displayName: String) {
     BEEP("beep", "Beep"),
-    ADZAN("adzan", "Adzan");
+    ADZAN_1("adzan_1", "Adzan 1"),
+    ADZAN_2("adzan_2", "Adzan 2"),
+    ADZAN_SUBUH("adzan_subuh", "Adzan Subuh");
 
     companion object {
-        fun fromId(id: String?): AlarmSoundType =
-            entries.find { it.id == id } ?: ADZAN
+        fun fromId(id: String?): AlarmSoundType = when (id) {
+            "adzan", "adzan_1" -> ADZAN_1
+            "adzan_2" -> ADZAN_2
+            "adzan_subuh" -> ADZAN_SUBUH
+            "beep" -> BEEP
+            else -> ADZAN_1
+        }
+
+        fun optionsFor(prayerType: PrayerType): List<AlarmSoundType> =
+            if (prayerType == PrayerType.SUBUH) {
+                listOf(ADZAN_SUBUH, BEEP)
+            } else {
+                listOf(ADZAN_1, ADZAN_2, BEEP)
+            }
     }
 }
 
 data class PrayerAlarmSetting(
     val enabled: Boolean = true,
-    val soundType: AlarmSoundType = AlarmSoundType.ADZAN,
+    val soundType: AlarmSoundType = AlarmSoundType.ADZAN_1,
 )
 
 data class LocationConfig(

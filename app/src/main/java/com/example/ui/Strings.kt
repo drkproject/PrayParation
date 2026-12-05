@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.example.model.AlarmSoundType
 import com.example.model.AppLanguage
 import com.example.model.CalculationMethod
 
@@ -52,6 +53,28 @@ data class AppStrings(
     val eastShort: String,
     val southShort: String,
     val westShort: String,
+    // Qibla Calibration
+    val autoCalibrateBtn: String,
+    val manualCalibrateBtn: String,
+    val accuracyLabelFormat: (String) -> String,
+    val accuracyHigh: String,
+    val accuracyMedium: String,
+    val accuracyLow: String,
+    val magneticFieldFormat: (Int) -> String,
+    val magneticInterferenceWarning: String,
+    val autoCalibTitle: String,
+    val autoCalibInstruction: String,
+    val autoCalibDoneMsg: String,
+    val autoCalibCompleteBtn: String,
+    val autoCalibCancelBtn: String,
+    val manualCalibTitle: String,
+    val manualCalibDesc: String,
+    val manualOffsetFormat: (Int) -> String,
+    val alignNorthNowBtn: String,
+    val alignQiblaNowBtn: String,
+    val resetOffsetBtn: String,
+    val rawHeadingLabel: String,
+    val calibratedHeadingLabel: String,
     // Setting
     val settingHeaderSubtitle: String,
     val themeSectionTitle: String,
@@ -72,12 +95,15 @@ data class AppStrings(
     val alarmActiveFormat: (String) -> String,
     val alarmMutedLabel: String,
     val soundOptionFormat: (String) -> String,
+    val subuhDedicatedAdzanNote: String,
     val permissionDeniedMsg: String,
-    // App Info
+    // App Info & Changelog
     val appInfoSectionTitle: String,
     val developedByText: String,
     val licenseText: String,
     val appVersionText: String,
+    val changelogTitle: String,
+    val changelogItems: List<String>,
     // Dialogs
     val manualCoordTitle: String,
     val chooseManualLocTitle: String,
@@ -109,6 +135,16 @@ data class AppStrings(
             CalculationMethod.MWL -> "Fajr 18° • Isha 17°"
             CalculationMethod.ISNA -> "Fajr 15° • Isha 15°"
             CalculationMethod.UMM_AL_QURA -> "Fajr 18.5° • Isha 90 min after Maghrib"
+        }
+    }
+
+    fun soundDisplayName(soundType: AlarmSoundType): String = when (language) {
+        AppLanguage.INDONESIAN -> soundType.displayName
+        AppLanguage.ENGLISH -> when (soundType) {
+            AlarmSoundType.BEEP -> "Beep"
+            AlarmSoundType.ADZAN_1 -> "Adzan 1"
+            AlarmSoundType.ADZAN_2 -> "Adzan 2"
+            AlarmSoundType.ADZAN_SUBUH -> "Fajr Adzan"
         }
     }
 }
@@ -155,6 +191,27 @@ val IndonesianStrings = AppStrings(
     eastShort = "T",
     southShort = "S",
     westShort = "B",
+    autoCalibrateBtn = "Kalibrasi Otomatis",
+    manualCalibrateBtn = "Kalibrasi Manual",
+    accuracyLabelFormat = { level -> "Akurasi: $level" },
+    accuracyHigh = "Tinggi",
+    accuracyMedium = "Sedang",
+    accuracyLow = "Rendah",
+    magneticFieldFormat = { ut -> "Medan Magnet: $ut µT" },
+    magneticInterferenceWarning = "Terdeteksi gangguan magnet di sekitar perangkat. Jauhkan dari logam/casing magnet.",
+    autoCalibTitle = "Kalibrasi Otomatis (Pola Angka 8)",
+    autoCalibInstruction = "Putar dan miringkan ponsel membentuk angka 8 di udara secara perlahan hingga progres mencapai 100%.",
+    autoCalibDoneMsg = "Kalibrasi otomatis selesai! Sensor kompas telah disinkronkan ulang.",
+    autoCalibCompleteBtn = "Kunci & Sinkronkan",
+    autoCalibCancelBtn = "Tutup",
+    manualCalibTitle = "Kalibrasi Manual Arah Kiblat",
+    manualCalibDesc = "Sesuaikan sudut koreksi kompas secara manual atau sejajarkan langsung dengan arah Utara / Kiblat yang Anda ketahui.",
+    manualOffsetFormat = { deg -> "Koreksi Manual: ${if (deg > 0) "+$deg" else "$deg"}°" },
+    alignNorthNowBtn = "Jadikan Utara (0°)",
+    alignQiblaNowBtn = "Sejajarkan ke Kiblat",
+    resetOffsetBtn = "Reset 0°",
+    rawHeadingLabel = "Sensor Mentah",
+    calibratedHeadingLabel = "Arah Terkalibrasi",
     settingHeaderSubtitle = "Pengaturan Tema, Bahasa, Metode & Alarm",
     themeSectionTitle = "Tema Tampilan",
     pastelThemeTitle = "Tema Pastel",
@@ -173,12 +230,18 @@ val IndonesianStrings = AppStrings(
     testSoundFormat = { sound -> "Tes $sound" },
     alarmActiveFormat = { sound -> "Aktif • Nada $sound" },
     alarmMutedLabel = "Pengingat dimatikan",
-    soundOptionFormat = { sound -> "Bunyi $sound" },
+    soundOptionFormat = { sound -> sound },
+    subuhDedicatedAdzanNote = "Waktu Subuh menggunakan audio Azan Subuh khusus.",
     permissionDeniedMsg = "Izin lokasi ditolak. Anda tetap dapat memilih lokasi secara manual.",
     appInfoSectionTitle = "Informasi Aplikasi",
     developedByText = "Developed by drkproject",
     licenseText = "Lisensi: GNU General Public License (GPL)",
-    appVersionText = "PrayParation • Versi 1.0",
+    appVersionText = "PrayParation • Versi 1.5",
+    changelogTitle = "Catatan Pembaruan (v1.5)",
+    changelogItems = listOf(
+        "• Penambahan pilihan audio azan (Adzan Subuh khusus, Adzan 1 & Adzan 2)",
+        "• Penambahan fitur pengaturan kalibrasi Qiblat (otomatis & manual)",
+    ),
     manualCoordTitle = "Koordinat Manual",
     chooseManualLocTitle = "Pilih Lokasi Manual",
     cityListTab = "Daftar Kota",
@@ -235,6 +298,27 @@ val EnglishStrings = AppStrings(
     eastShort = "E",
     southShort = "S",
     westShort = "W",
+    autoCalibrateBtn = "Auto Calibrate",
+    manualCalibrateBtn = "Manual Calibrate",
+    accuracyLabelFormat = { level -> "Accuracy: $level" },
+    accuracyHigh = "High",
+    accuracyMedium = "Medium",
+    accuracyLow = "Low",
+    magneticFieldFormat = { ut -> "Magnetic Field: $ut µT" },
+    magneticInterferenceWarning = "Magnetic interference detected nearby. Keep away from metal or magnetic cases.",
+    autoCalibTitle = "Automatic Calibration (Figure-8 Motion)",
+    autoCalibInstruction = "Slowly tilt and rotate your phone in a figure-8 motion in the air until progress reaches 100%.",
+    autoCalibDoneMsg = "Automatic calibration complete! Compass sensor has been re-synced.",
+    autoCalibCompleteBtn = "Lock & Re-sync",
+    autoCalibCancelBtn = "Close",
+    manualCalibTitle = "Manual Qibla Calibration",
+    manualCalibDesc = "Adjust the compass correction angle manually or align directly with a known North or Qibla direction.",
+    manualOffsetFormat = { deg -> "Manual Offset: ${if (deg > 0) "+$deg" else "$deg"}°" },
+    alignNorthNowBtn = "Set as North (0°)",
+    alignQiblaNowBtn = "Align to Qibla",
+    resetOffsetBtn = "Reset 0°",
+    rawHeadingLabel = "Raw Sensor",
+    calibratedHeadingLabel = "Calibrated Heading",
     settingHeaderSubtitle = "Theme, Language, Calculation Method & Alarms",
     themeSectionTitle = "Appearance Theme",
     pastelThemeTitle = "Pastel Theme",
@@ -251,14 +335,20 @@ val EnglishStrings = AppStrings(
     testSoundLabel = "Test Sound:",
     stopSoundFormat = { sound -> "Stop $sound" },
     testSoundFormat = { sound -> "Test $sound" },
-    alarmActiveFormat = { sound -> "On • $sound tone" },
+    alarmActiveFormat = { sound -> "On • $sound" },
     alarmMutedLabel = "Reminder muted",
-    soundOptionFormat = { sound -> "$sound tone" },
+    soundOptionFormat = { sound -> sound },
+    subuhDedicatedAdzanNote = "Fajr uses the dedicated Fajr Adzan audio file.",
     permissionDeniedMsg = "Location permission denied. You can still select a location manually.",
     appInfoSectionTitle = "App Information",
     developedByText = "Developed by drkproject",
     licenseText = "License: GNU General Public License (GPL)",
-    appVersionText = "PrayParation • Version 1.0",
+    appVersionText = "PrayParation • Version 1.5",
+    changelogTitle = "Changelog (v1.5)",
+    changelogItems = listOf(
+        "• Added selectable Adzan audio options (dedicated Fajr Adzan, Adzan 1 & Adzan 2)",
+        "• Added automatic & manual Qibla compass calibration settings",
+    ),
     manualCoordTitle = "Manual Coordinates",
     chooseManualLocTitle = "Choose Manual Location",
     cityListTab = "City List",

@@ -12,15 +12,22 @@ import android.os.Build
 import com.example.R
 import com.example.data.UserPreferences
 import com.example.domain.PrayerTimeCalculator
-import com.example.model.AlarmSoundType
 import com.example.model.PrayerType
 import java.util.Calendar
 import java.util.TimeZone
 
 object PrayerAlarmScheduler {
 
-    const val CHANNEL_ADZAN = "prayparation_adzan_channel"
-    const val CHANNEL_BEEP = "prayparation_beep_channel"
+    private const val LEGACY_CHANNEL_ADZAN = "prayparation_adzan_channel"
+    private const val LEGACY_CHANNEL_BEEP = "prayparation_beep_channel"
+    private const val LEGACY_CHANNEL_ADZAN_V3 = "prayparation_adzan_v3"
+    private const val LEGACY_CHANNEL_ADZAN_SUBUH_V3 = "prayparation_adzan_subuh_v3"
+    private const val LEGACY_CHANNEL_BEEP_V3 = "prayparation_beep_v3"
+
+    const val CHANNEL_ADZAN_1 = "prayparation_adzan_1_v4"
+    const val CHANNEL_ADZAN_2 = "prayparation_adzan_2_v4"
+    const val CHANNEL_ADZAN_SUBUH = "prayparation_adzan_subuh_v4"
+    const val CHANNEL_BEEP = "prayparation_beep_v4"
     const val EXTRA_PRAYER_NAME = "extra_prayer_name"
     const val EXTRA_PRAYER_ARABIC = "extra_prayer_arabic"
     const val EXTRA_PRAYER_TIME = "extra_prayer_time"
@@ -31,21 +38,50 @@ object PrayerAlarmScheduler {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+        // Remove stale channels cached with earlier audio resources
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_ADZAN)
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_BEEP)
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_ADZAN_V3)
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_ADZAN_SUBUH_V3)
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_BEEP_V3)
+
         val audioAttrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        val adzanUri = Uri.parse("android.resource://${context.packageName}/${R.raw.sound_adzan}")
+        val adzan1Uri = Uri.parse("android.resource://${context.packageName}/${R.raw.sound_adzan}")
+        val adzan2Uri = Uri.parse("android.resource://${context.packageName}/${R.raw.sound_adzan_2}")
+        val adzanSubuhUri = Uri.parse("android.resource://${context.packageName}/${R.raw.sound_adzan_subuh}")
         val beepUri = Uri.parse("android.resource://${context.packageName}/${R.raw.sound_beep}")
 
-        val adzanChannel = NotificationChannel(
-            CHANNEL_ADZAN,
-            "Pengingat Adzan",
+        val adzan1Channel = NotificationChannel(
+            CHANNEL_ADZAN_1,
+            "Pengingat Adzan 1",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifikasi waktu sholat dengan suara Adzan"
-            setSound(adzanUri, audioAttrs)
+            description = "Notifikasi waktu sholat dengan suara Adzan 1"
+            setSound(adzan1Uri, audioAttrs)
+            enableVibration(true)
+        }
+
+        val adzan2Channel = NotificationChannel(
+            CHANNEL_ADZAN_2,
+            "Pengingat Adzan 2",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Notifikasi waktu sholat dengan suara Adzan 2"
+            setSound(adzan2Uri, audioAttrs)
+            enableVibration(true)
+        }
+
+        val adzanSubuhChannel = NotificationChannel(
+            CHANNEL_ADZAN_SUBUH,
+            "Pengingat Adzan Subuh",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Notifikasi waktu Subuh dengan suara Adzan Subuh khusus"
+            setSound(adzanSubuhUri, audioAttrs)
             enableVibration(true)
         }
 
@@ -59,7 +95,9 @@ object PrayerAlarmScheduler {
             enableVibration(true)
         }
 
-        nm.createNotificationChannel(adzanChannel)
+        nm.createNotificationChannel(adzan1Channel)
+        nm.createNotificationChannel(adzan2Channel)
+        nm.createNotificationChannel(adzanSubuhChannel)
         nm.createNotificationChannel(beepChannel)
     }
 

@@ -238,7 +238,10 @@ private fun PrayParationAppShell(
                         JadwalScreen(uiState = uiState)
                     }
                     composable(ROUTE_QIBLA) {
-                        QiblaScreen(uiState = uiState)
+                        QiblaScreen(
+                            uiState = uiState,
+                            onManualOffsetChanged = viewModel::setQiblaManualOffset,
+                        )
                     }
                     composable(ROUTE_SETTING) {
                         SettingScreen(

@@ -72,4 +72,15 @@ class ExampleRobolectricTest {
         assertTrue("Expected Jakarta Qibla bearing ~295 deg, was ${qibla.bearingDegrees}", qibla.bearingDegrees in 293f..297f)
         assertTrue("Expected distance ~7900 km, was ${qibla.distanceKm}", qibla.distanceKm in 7800..8100)
     }
+
+    @Test
+    fun `uploaded adzan audio resources exist and are non-empty`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val adzan1Bytes = context.resources.openRawResource(R.raw.sound_adzan).use { it.readBytes() }
+        val adzan2Bytes = context.resources.openRawResource(R.raw.sound_adzan_2).use { it.readBytes() }
+        val subuhBytes = context.resources.openRawResource(R.raw.sound_adzan_subuh).use { it.readBytes() }
+        assertTrue("Expected non-empty sound_adzan mp3", adzan1Bytes.size > 100_000)
+        assertTrue("Expected non-empty sound_adzan_2 mp3", adzan2Bytes.size > 100_000)
+        assertTrue("Expected non-empty sound_adzan_subuh mp3", subuhBytes.size > 100_000)
+    }
 }
