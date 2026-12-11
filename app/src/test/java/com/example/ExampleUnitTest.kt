@@ -55,4 +55,9 @@ class ExampleUnitTest {
         assertTrue(IndonesianStrings.viewChangelogBtn.isNotBlank())
         assertTrue(IndonesianStrings.addWidgetBtn.isNotBlank())
     }
+
+    @Test
+    fun application_id_is_com_prayparation() {
+        assertEquals("com.prayparation", BuildConfig.APPLICATION_ID)
+    }
 }

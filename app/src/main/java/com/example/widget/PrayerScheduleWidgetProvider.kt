@@ -84,7 +84,7 @@ class PrayerScheduleWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_REFRESH_WIDGET = "com.example.widget.ACTION_REFRESH_WIDGET"
+        const val ACTION_REFRESH_WIDGET = "com.prayparation.widget.ACTION_REFRESH_WIDGET"
 
         fun updateAllWidgets(context: Context) {
             val appContext = context.applicationContext

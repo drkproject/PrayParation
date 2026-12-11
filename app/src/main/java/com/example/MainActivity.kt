@@ -4,6 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,10 +43,18 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,10 +99,45 @@ class MainActivity : ComponentActivity() {
                 themeMode = uiState.preferences.themeMode,
                 language = uiState.preferences.language,
             ) {
-                PrayParationAppShell(
-                    viewModel = viewModel,
-                    uiState = uiState,
-                )
+                var splashFinished by rememberSaveable { mutableStateOf(false) }
+
+                LaunchedEffect(Unit) {
+                    if (!splashFinished) {
+                        kotlinx.coroutines.delay(1500L)
+                        splashFinished = true
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PrayParationAppShell(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                    )
+
+                    AnimatedVisibility(
+                        visible = !splashFinished,
+                        exit = fadeOut(animationSpec = tween(durationMillis = 450)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFFFBF7EB))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { splashFinished = true },
+                                )
+                                .testTag("splash_launch_screen"),
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_splash_launcher),
+                                contentDescription = "PrayParation Splash Screen",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
